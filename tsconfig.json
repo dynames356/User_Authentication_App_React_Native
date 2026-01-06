@@ -5,7 +5,16 @@
     "paths": {
       "@/*": [
         "./*"
-      ]
+      ],
+      "@components/*": ["app/views/components/*"],
+      "@context/*": ["src/context/*"],
+      "@cryptography/*": ["src/cryptography/*"],
+      "@enum/*": ["src/model/enum/*"],
+      "@misc/*": ["src/misc/*"],
+      "@model/*": ["src/model/*"],
+      "@processor/*": ["src/processor/*"],
+      "@styles/*": ["src/styles/*"],
+      "@views/*": ["app/views/*"],
     }
   },
   "include": [

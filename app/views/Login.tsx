@@ -1,0 +1,165 @@
+// MARK: Library Imports
+import React, { 
+	useState, 
+	useLayoutEffect
+} from 'react';
+import { 
+	Alert,
+	Button,
+	Image,
+	Text, 
+	TextInput,
+	TouchableOpacity,
+	ScrollView, 
+	StyleSheet,
+	View 
+} from "react-native";
+import { 
+	useNavigation
+} from '@react-navigation/native';
+
+import BackToHomeFunction from '@components/BackToHomeFunction'
+import LoadingScreen from '@components/LoadingFunction'
+import { checkEmailValidationStatus, checkLengthValidationStatus } from '@misc/Utilities'
+import { InterfaceValidationStatus } from '@enum/InterfaceValidationStatus'
+import { User } from '@model/User'
+import { processUserLogin } from '@processor/UserProcessor'
+import { useAuth } from '@context/AuthContext';
+import { UIViewStyles } from '@styles/Theme'
+
+// MARK: Public Exported Function
+export default function LoginView() {
+	
+	// MARK: Variable Constants
+	const navigation = useNavigation();
+	const { login } = useAuth();
+
+	const [isLoading, setIsLoading] = useState(false);
+	const [email, setEmail] = useState('');
+	const [password, setPassword] = useState('');
+	const [passwordVisible, setPasswordVisible] = useState(false);
+
+	const [emailValidator, setEmailValidator] = useState<InterfaceValidationStatus>(InterfaceValidationStatus.Initial);
+	const [passwordValidator, setPasswordValidator] = useState<InterfaceValidationStatus>(InterfaceValidationStatus.Initial);
+
+	// MARK: Business Logic
+	const processLogin = () => {
+		if (emailValidator === InterfaceValidationStatus.Fail || passwordValidator === InterfaceValidationStatus.Fail) {
+			Alert.alert('Please input email & password');
+			return;
+		}
+
+		setIsLoading(true);
+		const user = new User(email, password);
+
+		processUserLogin(user).then((registeredUser) => {
+			setIsLoading(false);
+			if (registeredUser) {
+				login(registeredUser);
+				navigation.reset({
+					index: 0,
+					routes: [{ name: 'Home' }],
+				})
+				return;
+			}
+
+			Alert.alert('Email and/or Password is incorrect.');
+		});
+	}
+
+	// MARK: UI/UX Design Logic
+	useLayoutEffect(() => {
+	    BackToHomeFunction(navigation);
+	}, [navigation]);
+
+	return (
+		<LoadingScreen isLoading={isLoading}>
+			<ScrollView 
+				contentInsetAdjustmentBehavior="automatic"
+				style={{ flex: 1, padding: 10 }}
+			>
+				<Text 
+					style={UIViewStyles.textTitle}
+				>
+					Login Page
+				</Text>
+
+				<View style={UIViewStyles.inputRow}>
+					<TextInput
+						placeholder="Email Address"
+						inputMode="email"
+						autoCapitalize="none"
+						style={[UIViewStyles.input]}
+						value={email}
+						onChangeText={setEmail}
+						onBlur={() => {
+							setEmail(email.trim());
+							checkEmailValidationStatus(email, setEmailValidator);
+						}}
+					/>
+				</View>
+				
+				{emailValidator === InterfaceValidationStatus.Fail && 
+					<Text style={UIViewStyles.inputValidationFail}>
+						Email must not empty & correct format.
+					</Text>
+				}
+
+				<View style={UIViewStyles.inputRow}>
+					<TextInput
+						placeholder="Password"
+						secureTextEntry={!passwordVisible}
+						style={UIViewStyles.input}
+						value={password}
+						onChangeText={setPassword}
+						onBlur={() => {
+							setPassword(password.trim());
+							checkLengthValidationStatus(password, 0, setPasswordValidator);
+						}}
+					/>
+					<TouchableOpacity 
+						onPressIn={() => {
+							setPasswordVisible(true);
+						}}
+						onPressOut={() => {
+							setPasswordVisible(false);
+						}}
+					>
+						<Image
+							source={{ 
+								uri: passwordVisible
+									? 'https://img.icons8.com/ios-filled/50/000000/visible.png'
+									: 'https://img.icons8.com/ios-filled/50/000000/closed-eye.png',
+							}}
+							style={UIViewStyles.buttonIcon}
+						/>
+					</TouchableOpacity>
+				</View>
+
+				{passwordValidator === InterfaceValidationStatus.Fail && 
+					<Text style={UIViewStyles.inputValidationFail}>
+						Password must be inputted.
+					</Text>
+				}
+		    </ScrollView>
+
+		    <View style={[UIViewStyles.button, { marginTop: 16, marginBottom: 16 }]}>
+			    <Button 
+			    	title="Login"
+			    	disabled={ 
+			    		emailValidator != InterfaceValidationStatus.Success && 
+			    		passwordValidator != InterfaceValidationStatus.Success 
+			    	}
+			    	onPress={processLogin}
+		    	/>
+	    	</View>
+
+	    	<View style={[UIViewStyles.button, { marginBottom: 16 }]}>
+			    <Button 
+			    	title="Sign-Up"
+			    	onPress={() => navigation.navigate('SignUp') }
+		    	/>
+	    	</View>
+	    </LoadingScreen>
+	);
+}
